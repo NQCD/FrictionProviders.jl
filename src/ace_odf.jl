@@ -1,6 +1,6 @@
 import JuLIP
 
-struct ACEdsODF{M,U} <: FrictionModels.TensorialFriction
+struct ACEfrictionODF{M,U} <: FrictionModels.TensorialFriction
     "ACEfriction model object"
     predictor::M
     "Gamma ACEds function"
@@ -16,7 +16,7 @@ end
 
 
 """
-    ACEdsODF(model, gamma, atoms_julip; friction_unit=u"ps^-1")
+    ACEfrictionODF(model, gamma, atoms_julip; friction_unit=u"ps^-1")
 
 ACEfriction.jl tensorial electronic friction provider.
 
@@ -45,22 +45,18 @@ The unit in which the ACEfriction model predicts the friction tensor. By default
 Enables scaling of the entire friction tensor by an arbitrary value.
 
 """
-function ACEdsODF(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :, friction_scaling::Float64 = 1.0)
-    ACEdsODF(model, gamma, atoms_julip, friction_unit, friction_atoms, friction_scaling, size(atoms_julip.X[1], 1))
-end
-
-function ACEdsODFtimesTwo(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :, friction_scaling::Float64 = 1.0)
-    ACEdsODFtimesTwo(model, gamma, atoms_julip, friction_unit, friction_atoms, friction_scaling, size(atoms_julip.X[1], 1))
+function ACEfrictionODF(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :, friction_scaling::Float64 = 1.0)
+    ACEfrictionODF(model, gamma, atoms_julip, friction_unit, friction_atoms, friction_scaling, size(atoms_julip.X[1], 1))
 end
 
 """
-    get_friction_matrix(model::ACEdsODF, R::AbstractMatrix, friction_atoms::AbstractVector, cutoff::Float64)
+    get_friction_matrix(model::ACEfrictionODF, R::AbstractMatrix, friction_atoms::AbstractVector, cutoff::Float64)
 
-get_friction_matrix uses an `ACEdsODF` model to predict the friction matrix for `friction_atoms` and return it for just those atoms.
+get_friction_matrix uses an `ACEfrictionODF` model to predict the friction matrix for `friction_atoms` and return it for just those atoms.
 
 This behaviour is different to NQCModels.friction!, which returns friction for the whole system, not just `friction_atoms`.
 """
-function NQCModels.FrictionModels.get_friction_matrix(model::ACEdsODF, R::AbstractMatrix)
+function NQCModels.FrictionModels.get_friction_matrix(model::ACEfrictionODF, R::AbstractMatrix)
     set_positions!(model.atoms_julip, au_to_ang.(R))
     DoFs = size(R, 1)
     friction=zeros(eltype(R), length(model.friction_atoms)*DoFs, length(model.friction_atoms)*DoFs)
