@@ -1,7 +1,7 @@
 name = "FrictionProviders"
 uuid = "0e168e98-d76b-4d03-b07e-2b13986b2fd0"
 authors = ["wgst <wch.stark@gmail.com> and contributors"]
-version = "1.0.3"
+version = "1.1.0"
 
 [deps]
 CondaPkg = "992eb4ea-22a4-4c89-a5bb-47a3300528ab"
@@ -34,7 +34,7 @@ UnitfulAtomic = "1"
 julia = "1"
 
 [extras]
-# ACEpotentials = "3b96b61c-0fcc-4693-95ed-1ef9f35fcc53"
+ACEpotentials = "3b96b61c-0fcc-4693-95ed-1ef9f35fcc53"
 NQCDInterfASE = "4606675f-2246-4a0b-99d5-75b910de637b"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 SafeTestsets = "1bc83da4-3b8d-516f-aca4-4fe02f6d838f"
