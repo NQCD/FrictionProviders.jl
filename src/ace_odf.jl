@@ -10,24 +10,10 @@ struct ACEdsODF{M,U} <: FrictionModels.TensorialFriction
     "Units"
     friction_unit::U
     friction_atoms::Union{Vector{Int}, Colon}
+    friction_scaling::Float64
     ndofs::Int
 end
 
-"""
-Duplicate of ACEdsODF with factor 2 on friction due to https://aims-git.rz-berlin.mpg.de/aims/FHIaims/-/tree/electron_phonon_symmetry_fixes
-"""
-struct ACEFrictionTimesTwo{M,U} <: FrictionModels.TensorialFriction
-    "ACEfriction model object"
-    predictor::M
-    "Gamma ACEds function"
-    gamma::Function
-    "JuLIP atoms object"
-    atoms_julip::JuLIP.Atoms
-    "Units"
-    friction_unit::U
-    friction_atoms::Union{Vector{Int}, Colon}
-    ndofs::Int
-end
 
 """
     ACEdsODF(model, gamma, atoms_julip; friction_unit=u"ps^-1")
@@ -54,13 +40,17 @@ If you are using isotopes, their atomic masses need to be correctly set within t
 
 The unit in which the ACEfriction model predicts the friction tensor. By default, this is a relaxation rate tensor in inverse ps.
 
+## friction_scaling
+
+Enables scaling of the entire friction tensor by an arbitrary value.
+
 """
-function ACEdsODF(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :)
-    ACEdsODF(model, gamma, atoms_julip, friction_unit, friction_atoms, size(atoms_julip.X[1], 1))
+function ACEdsODF(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :, friction_scaling::Float64 = 1.0)
+    ACEdsODF(model, gamma, atoms_julip, friction_unit, friction_atoms, friction_scaling, size(atoms_julip.X[1], 1))
 end
 
-function ACEdsODFtimesTwo(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :)
-    ACEdsODFtimesTwo(model, gamma, atoms_julip, friction_unit, friction_atoms, size(atoms_julip.X[1], 1))
+function ACEdsODFtimesTwo(model, gamma, atoms_julip; friction_unit=u"ps^-1", friction_atoms = :, friction_scaling::Float64 = 1.0)
+    ACEdsODFtimesTwo(model, gamma, atoms_julip, friction_unit, friction_atoms, friction_scaling, size(atoms_julip.X[1], 1))
 end
 
 """
@@ -75,19 +65,7 @@ function NQCModels.FrictionModels.get_friction_matrix(model::ACEdsODF, R::Abstra
     DoFs = size(R, 1)
     friction=zeros(eltype(R), length(model.friction_atoms)*DoFs, length(model.friction_atoms)*DoFs)
     friction .= reinterpret(Matrix,Matrix(model.gamma(model.predictor, model.atoms_julip)[model.friction_atoms, model.friction_atoms]))
-    sqrtmass = sqrt.(model.atoms_julip.M[model.friction_atoms])
-    mass_weights = repeat(sqrtmass * sqrtmass', inner=(DoFs,DoFs))
-    @. friction = austrip(friction * model.friction_unit)
-    @. friction *= mass_weights
-    @. friction = austrip(friction * u"u")
-    return friction
-end
-
-function NQCModels.FrictionModels.get_friction_matrix(model::ACEdsODF, R::AbstractMatrix)
-    set_positions!(model.atoms_julip, au_to_ang.(R))
-    DoFs = size(R, 1)
-    friction=zeros(eltype(R), length(model.friction_atoms)*DoFs, length(model.friction_atoms)*DoFs)
-    friction .= reinterpret(Matrix,Matrix(2 .* model.gamma(model.predictor, model.atoms_julip)[model.friction_atoms, model.friction_atoms]))
+    friction .*= model.friction_scaling
     sqrtmass = sqrt.(model.atoms_julip.M[model.friction_atoms])
     mass_weights = repeat(sqrtmass * sqrtmass', inner=(DoFs,DoFs))
     @. friction = austrip(friction * model.friction_unit)
