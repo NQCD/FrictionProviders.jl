@@ -1,32 +1,32 @@
 using Test
 using FrictionProviders
 using PythonCall
-using NQCBase: NQCBase
-using NQCModels: FrictionModels
-using Unitful: @u_str
+using NQCBase
+using NQCModels
+using Unitful
 using UnitfulAtomic
-using ACE
-using ACEds.FrictionModels
-using ACEds.FrictionModels: Gamma
-using JuLIP
+using ACEfriction
+using ACEfriction.FrictionModels: Gamma
+import AtomsBase
 
-aseio = pyimport("ase.io")
 
 ## LOAD INITIAL ATOMS
 atoms_path = "hpt_start.xyz"
 model_path = "aceds_model/"
 
 ase_atoms = aseio.read(atoms_path)
-julip_atoms = JuLIP.read_extxyz(atoms_path)
 atoms, R, cell =  NQCBase.convert_from_ase_atoms(ase_atoms)
-
+structures = NQCBase.read_extxyz(atoms_path)
+atoms = structures[1].atoms
+R = structures[1].positions
+cell = structures[1].cell
 
 ### LOAD ACEds MODEL
-eft_model_ace = read_dict(load_dict("$(model_path)eft_ac.model"))
+eft_model_ace = ACEfriction.read_dict(ACEfriction.load_dict("$(model_path)eft_ac.model"))
 
 ### SET THE ODF MODEL
 friction_ids = [1]
-aceds_model = ACEdsODF(eft_model_ace, Gamma, julip_atoms; friction_unit=u"ps^-1")
+aceds_model = ACEfrictionODF(eft_model_ace, Gamma, structures[1]; friction_unit=u"ps^-1")
 odf_model = ODFriction(aceds_model; friction_atoms=friction_ids)
 
 
@@ -51,7 +51,7 @@ odf_model = ODFriction(aceds_model; friction_atoms=friction_ids)
     F .= auconvert.(u"ps^-1", F)/u"ps^-1" # F / ps^-1
 
     F_direct = zeros(length(friction_ids)*DoFs,length(friction_ids)*DoFs)
-    F_direct .= reinterpret(Matrix,Matrix(Gamma(eft_model_ace, julip_atoms)[friction_ids, friction_ids]))
+    F_direct .= reinterpret(Matrix,Matrix(Gamma(eft_model_ace, System(structures[1]))[friction_ids, friction_ids]))
 
     @test F ≈ F_direct
 end
